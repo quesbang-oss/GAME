@@ -34,6 +34,12 @@
  *     Character → Character Layer  （立ち絵の登場／退場／表情／位置）
  *     Back      → Background Layer （新背景を上から重ねてフェードイン）
  *
+ *   コマンド末尾に「@遅延」を付けると、その行だけ遅れて実行できる（演出の振り付け）。
+ *     例) "Battle Slash:0.4s@0.6s"   → 0.6秒後に斬撃
+ *   背景ごとのカメラワーク／環境光は、背景を切り替えるだけで自動で付く（SCENES）。
+ *   立ち絵の動き： effect に jump / lunge / recoil / knockback / flinch など。
+ *   オートセーブ： chapter の「第N章」が切り替わった瞬間だけ自動保存される。
+ *
  *   書かなかったレイヤーは「今の状態のまま」維持される。
  *   何も起こさないレイヤーは、そのノードに一行も書かなくてよい。
  * ========================================================================== */
@@ -134,11 +140,14 @@ export const scenario = [
     speaker: "リース",
     text: "……今日も普通の日、か。",
     sprites: [
-      { id: "reese", name: "リース", image: ASSETS.sprites.reese_normal, position: "left", action: "enter", anim: "fadeIn" }
+      { id: "reese", name: "リース", image: ASSETS.sprites.reese_normal, position: "left", action: "enter", anim: "slideInLeft" }
     ]
   },
   {
     id: "7",
+    cmd: [
+      "Effect Glitch:0.6s"
+    ],
     chapter: "第一章　夏期休暇二日前",
     time: "07:15",
     background: ASSETS.backgrounds.news,
@@ -153,7 +162,7 @@ export const scenario = [
     speaker: "リース",
     text: "似成球の人工衛星……？　落ちてきたってことは、何か壊れたのか？",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update" }
+      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "jump" }
     ]
   },
   {
@@ -175,18 +184,23 @@ export const scenario = [
     speaker: "リース",
     text: "……ん？　誰かいる？",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update" }
+      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "flinch" }
     ]
   },
   {
     id: "11",
+    cmd: [
+      "Battle Impact:0.5s",
+      "Battle Hit:0.7s@0.05s",
+      "Battle Flash:0.35s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:34",
     background: ASSETS.backgrounds.street,
     speaker: "ナレーション",
     text: "人影が見えた。だが、次の瞬間――何も見えない。なのに、強烈な衝撃がリースを吹き飛ばした。",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "shake" }
+      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "knockback" }
     ]
   },
   {
@@ -210,13 +224,16 @@ export const scenario = [
   },
   {
     id: "14",
+    cmd: [
+      "Battle Speed:0.6s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:36",
     background: ASSETS.backgrounds.street,
     speaker: "ナレーション",
     text: "街灯が人影を照らす。そこにいたのは、一見すれば普通の人間だった。だが顔にはタトゥーのような紋様。そして右目には、ターゲットスコープを思わせる模様。",
     sprites: [
-      { id: "elementer", name: "エレメンター", image: ASSETS.sprites.elementer, position: "right", action: "enter", anim: "slideInRight" }
+      { id: "elementer", name: "エレメンター", image: ASSETS.sprites.elementer, position: "right", action: "enter", anim: "dashInRight" }
     ]
   },
   {
@@ -240,6 +257,9 @@ export const scenario = [
   },
   {
     id: "17",
+    cmd: [
+      "Effect Vignette:1.2s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:37",
     background: ASSETS.backgrounds.street,
@@ -259,6 +279,11 @@ export const scenario = [
   },
   {
     id: "19",
+    cmd: [
+      "Effect None:1s",
+      "Battle Hit:0.6s",
+      "Battle Shake:0.6s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:39",
     background: ASSETS.backgrounds.street,
@@ -273,7 +298,7 @@ export const scenario = [
     speaker: "リース",
     text: "……これ、だけでも……！",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_angry, action: "update", effect: "shake" }
+      { id: "reese", image: ASSETS.sprites.reese_angry, action: "update", effect: "tremble" }
     ]
   },
   {
@@ -286,6 +311,10 @@ export const scenario = [
   },
   {
     id: "22",
+    cmd: [
+      "Battle Flash:0.5s",
+      "Battle Spark:0.6s@0.05s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:39",
     background: ASSETS.backgrounds.street,
@@ -294,17 +323,23 @@ export const scenario = [
   },
   {
     id: "23",
+    cmd: [
+      "Effect Glitch:0.5s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:39",
     background: ASSETS.backgrounds.street,
     speaker: "エレメンター",
     text: "――ッ……！",
     sprites: [
-      { id: "elementer", action: "update", effect: "shake" }
+      { id: "elementer", action: "update", effect: "flinch" }
     ]
   },
   {
     id: "24",
+    cmd: [
+      "Battle Speed:0.5s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:40",
     background: ASSETS.backgrounds.street,
@@ -322,7 +357,7 @@ export const scenario = [
     speaker: "ナレーション",
     text: "逃げようとした。だが、足がもつれて転ぶ。もう駄目だ――そう思った瞬間、幼い頃の記憶が蘇った。",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update" }
+      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "recoil" }
     ]
   },
   {
@@ -343,6 +378,12 @@ export const scenario = [
   },
   {
     id: "28",
+    cmd: [
+      "Effect Flash:0.6s",
+      "Battle Aura:1.8s",
+      "Battle Shockwave:1.2s@0.1s",
+      "Battle Light:1.4s@0.15s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:40",
     background: ASSETS.backgrounds.awakening,
@@ -362,6 +403,10 @@ export const scenario = [
   },
   {
     id: "30",
+    cmd: [
+      "Battle Aura:1.6s",
+      "Battle Burst:0.7s@0.2s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:40",
     background: ASSETS.backgrounds.awakening,
@@ -370,17 +415,23 @@ export const scenario = [
   },
   {
     id: "31",
+    cmd: [
+      "Battle Crack:0.8s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:40",
     background: ASSETS.backgrounds.awakening,
     speaker: "エレメンター",
     text: "……何、だ……それは……。",
     sprites: [
-      { id: "elementer", action: "update", effect: "shake" }
+      { id: "elementer", action: "update", effect: "recoil" }
     ]
   },
   {
     id: "32",
+    cmd: [
+      "Battle Speed:0.7s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:40",
     background: ASSETS.backgrounds.battle,
@@ -389,17 +440,26 @@ export const scenario = [
   },
   {
     id: "33",
+    cmd: [
+      "Battle Rush:1.0s",
+      "Effect Zoom:0.9s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:40",
     background: ASSETS.backgrounds.battle,
     speaker: "リース",
     text: "うおおおおおっ！",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_awakened, action: "update", anim: "bounce" }
+      { id: "reese", image: ASSETS.sprites.reese_awakened, action: "update", effect: "lunge" }
     ]
   },
   {
     id: "34",
+    cmd: [
+      "Battle Speed:1.3s",
+      "Battle Impact:0.5s@0.8s",
+      "Battle Combo:1.0s@0.9s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:40",
     background: ASSETS.backgrounds.battle,
@@ -408,13 +468,19 @@ export const scenario = [
   },
   {
     id: "35",
+    cmd: [
+      "Battle Critical:0.9s",
+      "Battle Flash:0.4s",
+      "Battle Burst:0.8s@0.15s",
+      "Battle Shockwave:1.1s@0.2s"
+    ],
     chapter: "第一章　夏期休暇前日",
     time: "19:41",
     background: ASSETS.backgrounds.battle,
     speaker: "ナレーション",
     text: "エレメンターは息絶えた。すると顔の紋様が消え、そこには普通の人間のような姿だけが残った。",
     sprites: [
-      { id: "elementer", action: "exit", anim: "fadeOut" }
+      { id: "elementer", action: "exit", anim: "blastOut" }
     ]
   },
   {
@@ -437,7 +503,7 @@ export const scenario = [
     text: "お兄ちゃん！　遅かったから、心配したんだよ！",
     sprites: [
       { id: "reese", image: ASSETS.sprites.reese_goofy, position: "left", action: "update" },
-      { id: "emma", name: "エマ", image: ASSETS.sprites.emma, position: "right", action: "enter", anim: "slideInRight" }
+      { id: "emma", name: "エマ", image: ASSETS.sprites.emma, position: "right", action: "enter", anim: "bounceIn" }
     ]
   },
   {
@@ -556,7 +622,7 @@ export const scenario = [
     speaker: "ナレーション",
     text: "窓の縁に、見覚えのない少女が座っていた。年齢は自分と同じくらいだろうか。静かに、リースを見下ろしている。",
     sprites: [
-      { id: "ally", name: "アリー", image: ASSETS.sprites.ally, position: "right", action: "enter", anim: "fadeIn" }
+      { id: "ally", name: "アリー", image: ASSETS.sprites.ally, position: "right", action: "enter", anim: "riseIn" }
     ]
   },
   {
@@ -567,7 +633,7 @@ export const scenario = [
     speaker: "リース",
     text: "……夢, か……？",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update" }
+      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "jump" }
     ]
   },
   {
@@ -580,6 +646,11 @@ export const scenario = [
   },
   {
     id: "48",
+    cmd: [
+      "Effect Flash:0.5s",
+      "Battle Aura:1.6s",
+      "Battle Shockwave:1.1s@0.1s"
+    ],
     chapter: "第二章　姉弟の対面",
     time: "03:04",
     background: ASSETS.backgrounds.awakening,
@@ -591,6 +662,10 @@ export const scenario = [
   },
   {
     id: "49",
+    cmd: [
+      "Battle Aura:1.4s",
+      "Battle Burst:0.6s@0.2s"
+    ],
     chapter: "第二章　姉弟の対面",
     time: "03:04",
     background: ASSETS.backgrounds.awakening,
@@ -626,13 +701,16 @@ export const scenario = [
   },
   {
     id: "53",
+    cmd: [
+      "Effect Shake:0.6s"
+    ],
     chapter: "第二章　姉弟の対面",
     time: "03:13",
     background: ASSETS.backgrounds.room,
     speaker: "リース",
     text: "お、俺が弟……！？ 嘘だろ！？",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "shake" }
+      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "jump" }
     ]
   },
   {
@@ -645,29 +723,35 @@ export const scenario = [
     sprites: [
       { id: "ally", action: "update", position: "right" },
       { id: "reese", image: ASSETS.sprites.reese_goofy, position: "center", action: "update" },
-      { id: "emma", name: "エマ", image: ASSETS.sprites.emma, position: "left", action: "enter", anim: "slideInLeft" }
+      { id: "emma", name: "エマ", image: ASSETS.sprites.emma, position: "left", action: "enter", anim: "dashInLeft" }
     ]
   },
   {
     id: "55",
+    cmd: [
+      "Effect Punch:0.4s"
+    ],
     chapter: "第二章　姉弟の対面",
     time: "03:15",
     background: ASSETS.backgrounds.room,
     speaker: "エマ",
     text: "お兄ちゃん、そろそろ起き……",
     sprites: [
-      { id: "emma", effect: "shake" }
+      { id: "emma", effect: "flinch" }
     ]
   },
   {
     id: "56",
+    cmd: [
+      "Effect Punch:0.35s"
+    ],
     chapter: "第二章　姉弟の対面",
     time: "03:16",
     background: ASSETS.backgrounds.room,
     speaker: "ナレーション",
     text: "言葉が途中で止まる。エマはその体勢を見て、ゆっくりとドアを閉めた。",
     sprites: [
-      { id: "emma", action: "exit", anim: "slideOutLeft" },
+      { id: "emma", action: "exit", anim: "dashOutLeft" },
       { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update" }
     ]
   },
@@ -703,7 +787,7 @@ export const scenario = [
     speaker: "アリー",
     text: "……っ、あんまり見ないで。なんだか、中身を全部引きずり出されたみたいで恥ずかしいわ……。",
     sprites: [
-      { id: "ally", effect: "shake" }
+      { id: "ally", effect: "sway" }
     ]
   },
   {
@@ -737,7 +821,7 @@ export const scenario = [
     speaker: "アリー",
     text: "皇女である私が、まさか手荷物にされる日が来るなんてね。……正直、冗談じゃないわ。",
     sprites: [
-      { id: "ally", effect: "shake" }
+      { id: "ally", effect: "sway" }
     ]
   },
   {
@@ -835,9 +919,11 @@ export const scenario = [
     speaker: "ナレーション",
     text: "モニターには、うずくまるアリーの魂の輪郭が「白い岩」のような影となって映し出されている。係員の目つきが険しくなった。リースは焦りを抑えて答えた。",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "shake" }
+      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "tremble" }
     ],
     cmd: [
+      "Effect Glitch:0.7s",
+      "Battle Flash:0.3s",
       'Choose ("市場で買った記念品の庭石だよ",73 or "最新式の超重量ポータブル蓄電池だよ",72a or "実は, 家出した妹が中に入ってて……",72b)'
     ]
   },
@@ -920,6 +1006,9 @@ export const scenario = [
   // ── MONA到着 ──
   {
     id: "75",
+    cmd: [
+      "Effect Flash:0.9s"
+    ],
     chapter: "第二章　渡航準備",
     time: "08:31",
     background: ASSETS.backgrounds.mona_street,
@@ -927,7 +1016,7 @@ export const scenario = [
     text: "あ、うああっ……！　まぶし, い……っ！",
     sprites: [
       { id: "reese", image: ASSETS.sprites.reese_goofy, position: "left", action: "enter" },
-      { id: "ally", name: "アリー", image: ASSETS.sprites.ally, position: "center", action: "enter", anim: "bounce", effect: "shake" }
+      { id: "ally", name: "アリー", image: ASSETS.sprites.ally, position: "center", action: "enter", anim: "bounceIn", effect: "flinch" }
     ]
   },
   {
@@ -944,14 +1033,17 @@ export const scenario = [
   },
   {
     id: "77",
+    cmd: [
+      "Effect Punch:0.3s"
+    ],
     chapter: "第二章　渡航準備",
     time: "10:07",
     background: ASSETS.backgrounds.mona_street,
     speaker: "アリー",
     text: "……っ！　触らないで。これはもう、私の一部なんだから。",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_goofy, action: "update", effect: "shake" },
-      { id: "ally", action: "update", position: "right", effect: "shake" }
+      { id: "reese", image: ASSETS.sprites.reese_goofy, action: "update", effect: "flinch" },
+      { id: "ally", action: "update", position: "right", effect: "recoil" }
     ]
   },
   {
@@ -990,13 +1082,16 @@ export const scenario = [
   },
   {
     id: "81",
+    cmd: [
+      "Effect Punch:0.35s@0.45s"
+    ],
     chapter: "第三章　潜入作戦",
     time: "13:03",
     background: ASSETS.backgrounds.manna_entrance,
     speaker: "ナレーション",
     text: "リースは抱えていた大きな箱をわざとらしく落とした。中からは、甘い香りを放つ大量のドーナツが転がり出る。",
     sprites: [
-      { id: "donuts", name: "ドーナツ", image: ASSETS.sprites.donuts, position: "center", action: "enter", anim: "bounce" }
+      { id: "donuts", name: "ドーナツ", image: ASSETS.sprites.donuts, position: "center", action: "enter", anim: "dropIn" }
     ]
   },
   {
@@ -1018,19 +1113,22 @@ export const scenario = [
     speaker: "アリー",
     text: "わあ……！ 一次球にはこんなに丸くて魅力的な食べ物があるのね……！",
     sprites: [
-      { id: "ally", name: "アリー", image: ASSETS.sprites.ally_sparkle, position: "center", action: "enter", anim: "bounce", effect: "glow" }
+      { id: "ally", name: "アリー", image: ASSETS.sprites.ally_sparkle, position: "center", action: "enter", anim: "bounceIn", effect: "glow" }
     ]
   },
   {
     id: "84",
+    cmd: [
+      "Effect Shake:0.5s"
+    ],
     chapter: "第三章　潜入作戦",
     time: "13:05",
     background: ASSETS.backgrounds.manna_entrance,
     speaker: "リース",
     text: "（待て待て待て！ なんでお前まで釣られてるんだよ！ 行くぞ！）",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "shake" },
-      { id: "ally", action: "update", effect: "shake" }
+      { id: "reese", image: ASSETS.sprites.reese_surprised, action: "update", effect: "jump" },
+      { id: "ally", action: "update", effect: "jump" }
     ]
   },
   {
@@ -1041,8 +1139,8 @@ export const scenario = [
     speaker: "ナレーション",
     text: "ドーナツに夢中になる警備員の隙をつき、リースはアリーを連れ戻し、どうにかしてここで隠れれそうな場所を探した。",
     sprites: [
-      { id: "donuts", action: "exit", anim: "fadeOut" },
-      { id: "guard", action: "exit", anim: "fadeOut" },
+      { id: "donuts", action: "exit", anim: "sinkOut" },
+      { id: "guard", action: "exit", anim: "dashOutRight" },
       { id: "ally", action: "exit", anim: "fadeOut" },
       { id: "reese", action: "exit", anim: "fadeOut" }
     ]
@@ -1077,6 +1175,9 @@ export const scenario = [
   },
   {
     id: "89",
+    cmd: [
+      "Battle Aura:1.2s"
+    ],
     chapter: "第三章　潜入作戦",
     time: "13:23",
     background: ASSETS.backgrounds.manna_scaffold,
@@ -1138,6 +1239,9 @@ export const scenario = [
   },
   {
     id: "95",
+    cmd: [
+      "Effect Vignette:1.5s"
+    ],
     chapter: "第三章　潜入作戦",
     time: "13:29",
     background: ASSETS.backgrounds.manna_scaffold,
@@ -1166,6 +1270,9 @@ export const scenario = [
 
   {
     id: "97a",
+    cmd: [
+      "Battle Spark:0.4s"
+    ],
     alias: "elem-noise",
     chapter: "第三章　潜入作戦",
     time: "13:30",
@@ -1211,6 +1318,9 @@ export const scenario = [
 
   {
     id: "98",
+    cmd: [
+      "Battle Dark:1.0s"
+    ],
     alias: "elem-resolve",
     chapter: "第三章　潜入作戦",
     time: "13:32",
@@ -1220,6 +1330,9 @@ export const scenario = [
   },
   {
     id: "99",
+    cmd: [
+      "Effect None:1.5s"
+    ],
     chapter: "第三章　潜入作戦",
     time: "13:32",
     background: ASSETS.backgrounds.manna_scaffold,
@@ -1302,15 +1415,261 @@ export const scenario = [
   },
   {
     id: "107",
+    cmd: [
+      "Effect Zoom:0.7s",
+      "Battle Impact:0.5s"
+    ],
     chapter: "第三章　潜入作戦",
     time: "13:51",
     background: ASSETS.backgrounds.ceo_office,
     speaker: "チャーハン・ボールマン",
     text: "やあ。私のデスクに勝手に座っている不届き者は、君たちかな？",
     sprites: [
-      { id: "reese", image: ASSETS.sprites.reese_surprised, position: "left", action: "update", effect: "shake" },
-      { id: "charhan", name: "チャーハン・ボールマン", image: ASSETS.sprites.charhan, position: "center", action: "enter", anim: "slideInRight" }
+      { id: "reese", image: ASSETS.sprites.reese_surprised, position: "left", action: "update", effect: "recoil" },
+      { id: "charhan", name: "チャーハン・ボールマン", image: ASSETS.sprites.charhan, position: "center", action: "enter", anim: "dashInRight" }
     ]
+  },
+
+  {
+    id: "108",
+    chapter: "第三章　潜入作戦",
+    time: "13:52",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "リース",
+    text: "――今だ！",
+    cmd: [
+      "Battle Speed:0.5s"
+    ],
+    sprites: [
+      { id: "reese", image: ASSETS.sprites.reese_angry, action: "update", position: "left" }
+    ]
+  },
+  {
+    id: "109",
+    chapter: "第三章　潜入作戦",
+    time: "13:52",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "ナレーション",
+    text: "絶好のタイミングを見計らい、リースは一息にチャーハンへ飛びかかった。腕を取って拘束し、用意していたドーナツをその口に突っ込んで声を封じる。",
+    cmd: [
+      "Battle Speed:0.5s",
+      "Battle Impact:0.4s@0.25s",
+      "Battle Hit:0.5s@0.3s"
+    ],
+    sprites: [
+      { id: "reese", image: ASSETS.sprites.reese_angry, action: "update", effect: "lunge" },
+      { id: "charhan", action: "update", effect: "knockback" }
+    ]
+  },
+  {
+    id: "110",
+    chapter: "第三章　潜入作戦",
+    time: "13:53",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "チャーハン・ボールマン",
+    text: "んぐっ！？　んんーっ！！",
+    sprites: [
+      { id: "charhan", action: "update", effect: "tremble" }
+    ]
+  },
+  {
+    id: "111",
+    chapter: "第三章　潜入作戦",
+    time: "13:53",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "ナレーション",
+    text: "リースが押さえつけたチャーハンの前に、アリーが質問者として立ちふさがる。",
+    cmd: [
+      "Character Effect:ally:jump"
+    ],
+    sprites: [
+      { id: "ally", image: ASSETS.sprites.ally, action: "update", position: "center" },
+      { id: "charhan", action: "update", position: "right" }
+    ]
+  },
+  {
+    id: "112",
+    chapter: "第三章　潜入作戦",
+    time: "13:54",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "アリー",
+    text: "（……待って。私、スカートなのよね。仁王立ちなんてしたら、見えてしまうじゃない）",
+    sprites: [
+      { id: "ally", image: ASSETS.sprites.ally, action: "update", effect: "sway" }
+    ]
+  },
+  {
+    id: "113",
+    chapter: "第三章　潜入作戦",
+    time: "13:54",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "ナレーション",
+    text: "アリーは脚をぴたりと閉じ、膝を揃えたまま、チャーハンと真正面から目を合わせた。左目の五芒星が、ゆっくりと熱を帯びていく。",
+    cmd: [
+      "Battle Aura:1.4s"
+    ],
+    sprites: [
+      { id: "ally", image: ASSETS.sprites.ally_element, action: "update", effect: "glow" }
+    ]
+  },
+  {
+    id: "114",
+    chapter: "第三章　潜入作戦",
+    time: "13:55",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "ナレーション",
+    text: "……30秒。チャーハンの瞳から光が消えた。彼はもう、皇女にとって都合のいい道具でしかない。",
+    cmd: [
+      "Battle Dark:1.0s",
+      "Effect Zoom:0.8s"
+    ],
+    sprites: [
+      { id: "ally", image: ASSETS.sprites.ally_element, action: "update" }
+    ]
+  },
+  {
+    id: "115",
+    chapter: "第三章　潜入作戦",
+    time: "13:55",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "アリー",
+    text: "パソコンのパスワードを教えなさい。",
+    sprites: [
+      { id: "ally", image: ASSETS.sprites.ally, action: "update", effect: "none" }
+    ]
+  },
+  {
+    id: "116",
+    chapter: "第三章　潜入作戦",
+    time: "13:56",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "チャーハン・ボールマン",
+    text: "……はい。……パスワードは、こちらです。",
+    sprites: [
+      { id: "charhan", action: "update", effect: "nod" }
+    ]
+  },
+  {
+    id: "117",
+    chapter: "第三章　潜入作戦",
+    time: "13:58",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "ナレーション",
+    text: "聞き出したパスワードでパソコンにログインし、リースはロケットを管理する代表へメッセージを送った。"
+  },
+  {
+    id: "118",
+    chapter: "第三章　潜入作戦",
+    time: "13:59",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "メッセージ（社長名義）",
+    text: "私がロケットに乗る。急遽、人が一人入れるスペースを作り、宇宙ステーションにドッキングできるようにしてくれ。",
+    cmd: [
+      "Effect Glitch:0.4s"
+    ]
+  },
+  {
+    id: "119",
+    chapter: "第三章　潜入作戦",
+    time: "14:03",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "ロケット管理代表",
+    text: "承知しました。",
+    cmd: [
+      "Battle Flash:0.3s"
+    ]
+  },
+  {
+    id: "120",
+    chapter: "第三章　潜入作戦",
+    time: "14:05",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "ナレーション",
+    text: "こうして二人は、しばらくの間チャーハンの『超VIPな客』としてこの施設に残ることになった。アリーがチャーハンの目を30秒ほど見れば、また命令できる。適度にエレメントを使い直す必要がある。",
+    sprites: [
+      { id: "reese", image: ASSETS.sprites.reese_laugh, action: "update" }
+    ]
+  },
+  {
+    id: "121",
+    chapter: "第三章　潜入作戦",
+    time: "14:10",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "ナレーション",
+    text: "チャーハンの秘書は、社長の異変に気づいていた。いつもは下心を込めた視線を向けられていたぶん、今それがないことに、正直リースたちには恩があるらしい。彼女は仲間として動いてくれている。"
+  },
+  {
+    id: "122",
+    chapter: "第四章　魂の修行",
+    time: "14:30",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "ナレーション",
+    text: "問題は、ロケットの代表のもとへは『チャーハン一人で行く』という点だった。どうにかして、一人だと装わなければならない。",
+    sprites: [
+      { id: "reese", image: ASSETS.sprites.reese_normal, action: "update", position: "left" },
+      { id: "ally", image: ASSETS.sprites.ally, action: "update", position: "right" },
+      { id: "charhan", name: "チャーハン・ボールマン", image: ASSETS.sprites.charhan, position: "center", action: "update" }
+    ]
+  },
+  {
+    id: "123",
+    chapter: "第四章　魂の修行",
+    time: "14:32",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "アリー",
+    text: "エレメンターは、魂が主体の存在よ。インペリー・オンを使えば、一時的に魂を具現化して、肉体を魂だけにすることもできるの。",
+    sprites: [
+      { id: "ally", image: ASSETS.sprites.ally, action: "update", effect: "nod" }
+    ]
+  },
+  {
+    id: "124",
+    chapter: "第四章　魂の修行",
+    time: "14:33",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "アリー",
+    text: "……でも私は、怖くてできないの。肉体を手放して、もし戻れなくなったらって、考えてしまって。",
+    sprites: [
+      { id: "ally", image: ASSETS.sprites.ally, action: "update", effect: "sway" }
+    ]
+  },
+  {
+    id: "125",
+    chapter: "第四章　魂の修行",
+    time: "14:34",
+    background: ASSETS.backgrounds.ceo_office,
+    speaker: "リース",
+    text: "なら、俺がやる。俺がそれを会得する。……三日あれば、きっとできる。",
+    cmd: [
+      "Battle Speed:0.5s"
+    ],
+    sprites: [
+      { id: "reese", image: ASSETS.sprites.reese_angry, action: "update", effect: "jump" }
+    ]
+  },
+  {
+    id: "126",
+    chapter: "第四章　魂の修行",
+    time: "――",
+    background: ASSETS.backgrounds.awakening,
+    speaker: "ナレーション",
+    text: "ロケットの打ち上げまで、あと三日。リースは魂だけの存在になる術を会得するため、修行に入った。",
+    cmd: [
+      "Battle Aura:1.8s",
+      "Battle Shockwave:1.2s@0.2s"
+    ],
+    sprites: [
+      { id: "reese", image: ASSETS.sprites.reese_awakened, action: "update", effect: "glow" }
+    ]
+  },
+  {
+    id: "127",
+    ending: true,
+    chapter: "第四章　魂の修行",
+    time: "――",
+    background: ASSETS.backgrounds.awakening,
+    speaker: "TO BE CONTINUED",
+    text: "（つづく）"
   }
 ];
 
