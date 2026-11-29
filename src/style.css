@@ -70,6 +70,9 @@ button {
     radial-gradient(circle at 50% 30%, rgba(90, 130, 180, 0.22), transparent 38%),
     linear-gradient(180deg, #172337 0%, #080c15 100%);
   transition: background 300ms ease;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .background[data-scene="academy"] {
@@ -157,8 +160,9 @@ button {
 }
 
 .sprite--speaking {
-  filter: brightness(1.1) drop-shadow(0 0 15px rgba(255, 255, 255, 0.5));
-  transform: translateX(-50%) scale(1.05);
+  /* 話者の強調：以前よりかなり控えめ。「言われてみれば明るい」程度 */
+  filter: brightness(1.03) drop-shadow(0 0 5px rgba(255, 255, 255, 0.16));
+  transform: translateX(-50%) scale(1.02);
   z-index: 10;
 }
 
@@ -205,29 +209,146 @@ button {
 }
 
 @keyframes popIn{
-0%{ opacity:0; transform:translateY(60px) scale(.2) rotate(-12deg); }
-40%{ opacity:1; transform:translateY(-12px) scale(1.25) rotate(6deg); }
-70%{ transform:translateY(6px) scale(.95); }
-100%{ opacity:1; transform:translateY(0) scale(1) rotate(0deg); }
+0%{ opacity:0; transform:translateX(-50%) translateY(60px) scale(.2) rotate(-12deg); }
+40%{ opacity:1; transform:translateX(-50%) translateY(-12px) scale(1.25) rotate(6deg); }
+70%{ transform:translateX(-50%) translateY(6px) scale(.95); }
+100%{ opacity:1; transform:translateX(-50%) translateY(0) scale(1) rotate(0deg); }
 }
 
+/* ---- 追加の登場アニメ（NovelEngine の ANIMATIONS.enter と対応） ---- */
+@keyframes bounce {
+  0%   { transform: translateX(-50%) translateY(0) scaleY(1); }
+  28%  { transform: translateX(-50%) translateY(-44px) scaleY(1.03); }
+  52%  { transform: translateX(-50%) translateY(0) scaleY(.96); }
+  74%  { transform: translateX(-50%) translateY(-16px) scaleY(1.01); }
+  100% { transform: translateX(-50%) translateY(0) scaleY(1); }
+}
+@keyframes bounceIn {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(70px) scale(.85); }
+  30%  { opacity: 1; transform: translateX(-50%) translateY(-34px) scale(1.03); }
+  55%  { transform: translateX(-50%) translateY(0) scale(.98); }
+  75%  { transform: translateX(-50%) translateY(-12px) scale(1.01); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+@keyframes dropIn {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(-460px); }
+  50%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+  66%  { transform: translateX(-50%) translateY(-40px); }
+  82%  { transform: translateX(-50%) translateY(0); }
+  91%  { transform: translateX(-50%) translateY(-11px); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+@keyframes zoomIn {
+  from { opacity: 0; transform: translateX(-50%) scale(.62); }
+  to   { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+@keyframes dashInLeft {
+  0%   { opacity: 0; transform: translateX(calc(-50% - 300px)) skewX(-12deg); }
+  65%  { opacity: 1; transform: translateX(calc(-50% + 18px)) skewX(4deg); }
+  100% { opacity: 1; transform: translateX(-50%) skewX(0deg); }
+}
+@keyframes dashInRight {
+  0%   { opacity: 0; transform: translateX(calc(-50% + 300px)) skewX(12deg); }
+  65%  { opacity: 1; transform: translateX(calc(-50% - 18px)) skewX(-4deg); }
+  100% { opacity: 1; transform: translateX(-50%) skewX(0deg); }
+}
+
+/* ---- 追加の退場アニメ（ANIMATIONS.exit と対応） ---- */
+@keyframes sinkOut {
+  from { opacity: 1; transform: translateX(-50%) translateY(0); }
+  to   { opacity: 0; transform: translateX(-50%) translateY(140px); }
+}
+@keyframes zoomOut {
+  from { opacity: 1; transform: translateX(-50%) scale(1); }
+  to   { opacity: 0; transform: translateX(-50%) scale(1.25); }
+}
+@keyframes dashOutLeft {
+  from { opacity: 1; transform: translateX(-50%) skewX(0deg); }
+  to   { opacity: 0; transform: translateX(calc(-50% - 340px)) skewX(14deg); }
+}
+@keyframes dashOutRight {
+  from { opacity: 1; transform: translateX(-50%) skewX(0deg); }
+  to   { opacity: 0; transform: translateX(calc(-50% + 340px)) skewX(-14deg); }
+}
+@keyframes blastOut {
+  0%   { opacity: 1; transform: translateX(-50%) rotate(0deg) scale(1); }
+  18%  { opacity: 1; transform: translateX(calc(-50% + 46px)) rotate(4deg) scale(1.02); }
+  100% { opacity: 0; transform: translateX(calc(-50% + 560px)) rotate(20deg) scale(.88); }
+}
+
+/* ※ 立ち絵の演出は translate / rotate / scale の「個別プロパティ」で動かす。
+     登場アニメ（transform）と同時に重ねても喧嘩しないため。 */
 @keyframes shakeEmphasis{
-0%{transform:translateX(0);}
-10%{transform:translate(-18px,-3px) rotate(-2deg);}
-20%{transform:translate(18px,3px) rotate(2deg);}
-30%{transform:translate(-16px,-2px) rotate(-2deg);}
-40%{transform:translate(16px,2px) rotate(2deg);}
-50%{transform:translate(-12px,-2px);}
-60%{transform:translate(12px,2px);}
-70%{transform:translate(-8px,-1px);}
-80%{transform:translate(8px,1px);}
-90%{transform:translate(-4px,0);}
-100%{transform:translateX(0);}
+0%{translate:0 0; rotate:0deg;}
+10%{translate:-18px -3px; rotate:-2deg;}
+20%{translate:18px 3px; rotate:2deg;}
+30%{translate:-16px -2px; rotate:-2deg;}
+40%{translate:16px 2px; rotate:2deg;}
+50%{translate:-12px -2px; rotate:0deg;}
+60%{translate:12px 2px;}
+70%{translate:-8px -1px;}
+80%{translate:8px 1px;}
+90%{translate:-4px 0;}
+100%{translate:0 0; rotate:0deg;}
 }
 
+/* 覚醒の光。画像の輪郭に沿って、ごく薄く脈打つ */
 @keyframes glowPulse {
-  0%, 100% { box-shadow: 0 20px 45px rgba(0, 0, 0, .4), 0 0 0 rgba(190, 210, 255, 0); }
-  50%      { box-shadow: 0 20px 45px rgba(0, 0, 0, .4), 0 0 34px rgba(190, 210, 255, .55); }
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(170, 200, 255, 0)); }
+  50%      { filter: drop-shadow(0 0 9px rgba(170, 200, 255, .36)); }
+}
+
+@keyframes fxJump {
+  0%   { translate: 0 0; scale: 1 1; }
+  18%  { translate: 0 6px; scale: 1.02 .97; }
+  45%  { translate: 0 -54px; scale: .99 1.03; }
+  72%  { translate: 0 0; scale: 1.02 .97; }
+  86%  { translate: 0 -12px; scale: 1 1; }
+  100% { translate: 0 0; scale: 1 1; }
+}
+@keyframes fxTremble {
+  0%,100% { translate: 0 0; }
+  10% { translate: -3px 1px; } 20% { translate: 3px -1px; } 30% { translate: -4px 0; }
+  40% { translate: 4px 1px; }  50% { translate: -3px -1px; } 60% { translate: 3px 0; }
+  70% { translate: -2px 1px; } 80% { translate: 2px 0; }     90% { translate: -1px 0; }
+}
+@keyframes fxSway {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  25% { translate: -7px 0; rotate: -1.1deg; }
+  75% { translate: 7px 0; rotate: 1.1deg; }
+}
+@keyframes fxNod {
+  0%, 100% { translate: 0 0; }
+  25% { translate: 0 16px; }
+  50% { translate: 0 0; }
+  75% { translate: 0 10px; }
+}
+@keyframes fxFlinch {
+  0%   { translate: 0 0; rotate: 0deg; scale: 1; }
+  22%  { translate: -12px 5px; rotate: -1.6deg; scale: .98; }
+  60%  { translate: 4px 0; rotate: .6deg; scale: 1; }
+  100% { translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@keyframes fxRecoil {
+  0%   { translate: 0 0; rotate: 0deg; }
+  16%  { translate: calc(-74px * var(--dir, 1)) -8px; rotate: calc(-3.5deg * var(--dir, 1)); }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes fxLunge {
+  0%   { translate: 0 0; scale: 1; }
+  12%  { translate: calc(-22px * var(--dir, 1)) 0; scale: .98; }
+  38%  { translate: calc(170px * var(--dir, 1)) -6px; scale: 1.08; }
+  100% { translate: 0 0; scale: 1; }
+}
+@keyframes fxKnockback {
+  0%   { translate: 0 0; rotate: 0deg; scale: 1; filter: brightness(1); }
+  14%  { translate: calc(100px * var(--away, 1)) -26px; rotate: calc(5deg * var(--away, 1)); scale: .97; filter: brightness(1.5); }
+  40%  { translate: calc(70px * var(--away, 1)) 0; rotate: calc(3deg * var(--away, 1)); filter: brightness(1.1); }
+  100% { translate: 0 0; rotate: 0deg; scale: 1; filter: brightness(1); }
+}
+@keyframes fxSpin {
+  from { rotate: 0deg; }
+  to   { rotate: 360deg; }
 }
 
 @media (max-width: 700px) {
@@ -430,9 +551,9 @@ button {
   z-index: 105; /* メッセージパネル(100)より前面 */
   left: 15%;
   right: 15%;
-  bottom: 240px; /* テキストボックスの上に配置 */
+  bottom: 300px; /* 初期値。実際の高さはエンジンがテキスト枠に合わせて自動調整 */
   display: grid;
-  gap: 15px;
+  gap: 24px; /* 選択肢どうしの間隔（以前は15px） */
   pointer-events: auto;
 }
 
@@ -505,7 +626,7 @@ button {
   .choices {
     left: 5%;
     right: 5%;
-    bottom: 220px;
+    bottom: 280px;
   }
   .choice {
     padding: 12px 25px;
@@ -732,12 +853,71 @@ button {
   100% { transform: translate(0, 0); }
 }
 
+/* 画面の強い揺れ・打撃の寄り・突進の寄り（Battle で使用） */
+.stage--shake-hard {
+  animation: stageShakeHard 280ms linear infinite;
+}
+@keyframes stageShakeHard {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  20%  { transform: translate(-18px, 8px) rotate(-.5deg); }
+  40%  { transform: translate(16px, -9px) rotate(.5deg); }
+  60%  { transform: translate(-13px, 6px) rotate(-.3deg); }
+  80%  { transform: translate(10px, -5px) rotate(.3deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+.stage--punch {
+  animation: stagePunch 380ms cubic-bezier(.2, .9, .2, 1) 1;
+}
+@keyframes stagePunch {
+  0%   { transform: scale(1) translate(0, 0); }
+  16%  { transform: scale(1.055) translate(-6px, 4px); }
+  38%  { transform: scale(1.018) translate(5px, -3px); }
+  100% { transform: scale(1) translate(0, 0); }
+}
+
+.stage--rush {
+  animation: stageRush 640ms ease-in 1 both;
+}
+@keyframes stageRush {
+  0%   { transform: scale(1); }
+  70%  { transform: scale(1.07) translateX(-8px); }
+  100% { transform: scale(1); }
+}
+
 /* ============================================================
-   Battle Layer  （NovelEngine の BATTLES と対応・全18種）
+   背景のカメラワーク（NovelEngine の SCENES / cameraMove と対応）
+   ゆっくり寄る・引く・流れる。時間は --cam-time で渡される。
+   ============================================================ */
+.background.bg-cam {
+  animation-duration: var(--cam-time, 14000ms);
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+  transform-origin: 50% 55%;
+  will-change: transform;
+}
+.background.bg-cam--zoom_in   { animation-name: camZoomIn; }
+.background.bg-cam--zoom_out  { animation-name: camZoomOut; }
+.background.bg-cam--pan_left  { animation-name: camPanLeft; }
+.background.bg-cam--pan_right { animation-name: camPanRight; }
+.background.bg-cam--sway      { animation-name: camSway; animation-iteration-count: infinite; animation-direction: alternate; }
+
+@keyframes camZoomIn  { from { transform: scale(1); }    to { transform: scale(1.13); } }
+@keyframes camZoomOut { from { transform: scale(1.13); } to { transform: scale(1); } }
+@keyframes camPanLeft  { from { transform: scale(1.1) translateX(2.6%); }  to { transform: scale(1.1) translateX(-2.6%); } }
+@keyframes camPanRight { from { transform: scale(1.1) translateX(-2.6%); } to { transform: scale(1.1) translateX(2.6%); } }
+@keyframes camSway {
+  from { transform: scale(1.07) rotate(-.5deg) translateY(0); }
+  to   { transform: scale(1.07) rotate(.5deg) translateY(-1.2%); }
+}
+
+/* ============================================================
+   Battle Layer  （NovelEngine の BATTLES と対応・全24種）
    ------------------------------------------------------------
    Boom / Flash / Hit / Critical / Slash / Impact / Shake /
    Explosion / Spark / Shockwave / Fire / Smoke / Electric /
    Speed / Dark / Freeze / Light / Cross
+   ＋ 追加6種：Aura / Rush / Combo / Burst / Blast / Crack
    すべてCSSのみで描画。画像素材は増やしていない。
    表示時間はエンジンが --fx-duration として渡す。
    ============================================================ */
@@ -761,15 +941,38 @@ button {
 /* 演出なし（画面揺れだけ担当する Shake 用） */
 .battle-fx--none { display: none; }
 
-/* 1. Boom ― 中央から膨らむ爆風 */
+/* 共通：広がるリング（Boom / Hit / Explosion が使う） */
+@keyframes fxRing {
+  0%   { opacity: 0; transform: scale(.1); }
+  14%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+.battle-fx--boom::before,
+.battle-fx--hit::before,
+.battle-fx--explosion::before {
+  content: "";
+  position: absolute;
+  left: 50%; top: 52%;
+  width: 62vmin; height: 62vmin;
+  margin: -31vmin 0 0 -31vmin;
+  border-radius: 50%;
+  border: 6px solid rgba(255,255,255,.92);
+  box-shadow: 0 0 42px rgba(255,150,80,.85), inset 0 0 40px rgba(255,255,255,.5);
+  animation: fxRing var(--fx-duration, 1000ms) cubic-bezier(.1,.8,.2,1) both;
+}
+
+/* 1. Boom ― 中央から膨らむ爆風（閃光→炎→衝撃リング） */
 .battle-fx--boom {
-  background: radial-gradient(circle at 50% 55%, rgba(255,240,190,.95) 0%, rgba(255,150,40,.85) 22%, rgba(180,40,0,.55) 42%, transparent 62%);
+  background:
+    radial-gradient(circle at 50% 55%, rgba(255,255,255,1) 0%, rgba(255,240,190,.95) 8%, rgba(255,150,40,.85) 24%, rgba(180,40,0,.55) 44%, transparent 64%);
   animation-name: fxBoom;
+  animation-timing-function: cubic-bezier(.1,.8,.2,1);
 }
 @keyframes fxBoom {
-  0%   { opacity: 0; transform: scale(.2); }
-  25%  { opacity: 1; transform: scale(1.05); }
-  100% { opacity: 0; transform: scale(1.6); }
+  0%   { opacity: 0; transform: scale(.12); filter: brightness(2.2); }
+  16%  { opacity: 1; transform: scale(1.12); filter: brightness(1.6); }
+  45%  { opacity: .85; transform: scale(1.25); filter: brightness(1); }
+  100% { opacity: 0; transform: scale(1.8); filter: brightness(.8); }
 }
 
 /* 2. Flash ― 白い閃光 */
@@ -783,54 +986,93 @@ button {
   100% { opacity: 0; }
 }
 
-/* 3. Hit ― 打撃の衝撃 */
+/* 3. Hit ― 打撃の衝撃（白い芯＋放射状の衝撃線＋リング） */
 .battle-fx--hit {
-  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.9) 0%, rgba(255,80,80,.5) 18%, transparent 40%);
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,1) 0%, rgba(255,90,90,.6) 16%, transparent 40%);
   animation-name: fxHit;
+  animation-timing-function: cubic-bezier(.1,.9,.2,1);
+}
+.battle-fx--hit::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: repeating-conic-gradient(from 8deg at 50% 50%, rgba(255,255,255,.8) 0 1.2deg, transparent 1.2deg 13deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 4%, transparent 52%);
+          mask-image: radial-gradient(circle at 50% 50%, #000 4%, transparent 52%);
+  animation: fxHitLines var(--fx-duration, 1000ms) ease-out both;
 }
 @keyframes fxHit {
-  0%   { opacity: 0; transform: scale(.4); }
-  20%  { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.15); }
+  0%   { opacity: 0; transform: scale(.3); }
+  14%  { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes fxHitLines {
+  0%   { opacity: 0; transform: scale(.5) rotate(0deg); }
+  14%  { opacity: 1; transform: scale(1) rotate(3deg); }
+  100% { opacity: 0; transform: scale(1.5) rotate(8deg); }
 }
 
-/* 4. Critical ― 赤い十字の一撃 */
+/* 4. Critical ― 赤い十字の一撃（画面の縁も赤く脈打つ） */
 .battle-fx--critical {
   background:
-    linear-gradient(90deg, transparent 47%, rgba(255,40,40,.9) 50%, transparent 53%),
-    linear-gradient(0deg,  transparent 47%, rgba(255,40,40,.9) 50%, transparent 53%),
-    radial-gradient(circle at 50% 50%, rgba(255,200,200,.5), transparent 55%);
+    linear-gradient(90deg, transparent 47%, rgba(255,40,40,.95) 50%, transparent 53%),
+    linear-gradient(0deg,  transparent 47%, rgba(255,40,40,.95) 50%, transparent 53%),
+    radial-gradient(circle at 50% 50%, rgba(255,210,210,.7), transparent 55%);
   animation-name: fxCritical;
+  animation-timing-function: cubic-bezier(.1,.9,.2,1);
+}
+.battle-fx--critical::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, transparent 38%, rgba(255,0,30,.6) 100%);
+  animation: fxCritEdge var(--fx-duration, 1000ms) ease-out both;
 }
 @keyframes fxCritical {
-  0%   { opacity: 0; transform: scale(.6) rotate(-8deg); }
-  25%  { opacity: 1; transform: scale(1.05) rotate(0deg); }
-  100% { opacity: 0; transform: scale(1.25) rotate(4deg); }
+  0%   { opacity: 0; transform: scale(.45) rotate(-10deg); }
+  16%  { opacity: 1; transform: scale(1.12) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.35) rotate(5deg); }
+}
+@keyframes fxCritEdge {
+  0%   { opacity: 0; }
+  12%  { opacity: 1; }
+  34%  { opacity: .35; }
+  52%  { opacity: .9; }
+  100% { opacity: 0; }
 }
 
-/* 5. Slash ― 斜めの斬撃 */
+/* 5. Slash ― 二連の斬撃（時間差で走り抜ける） */
 .battle-fx--slash {
-  background: linear-gradient(115deg, transparent 44%, rgba(255,255,255,.95) 49%, rgba(150,220,255,.8) 51%, transparent 56%);
+  background: linear-gradient(115deg, transparent 45%, rgba(255,255,255,.98) 49.3%, rgba(150,220,255,.85) 50.6%, transparent 55%);
   animation-name: fxSlash;
+  animation-timing-function: cubic-bezier(.1,.8,.2,1);
+}
+.battle-fx--slash::before {
+  content: "";
+  position: absolute; inset: -20%;
+  background: linear-gradient(62deg, transparent 46%, rgba(255,255,255,.95) 49.6%, rgba(120,200,255,.85) 50.7%, transparent 54%);
+  animation: fxSlash var(--fx-duration, 1000ms) cubic-bezier(.1,.8,.2,1) both;
+  animation-delay: calc(var(--fx-duration, 1000ms) * .2);
 }
 @keyframes fxSlash {
-  0%   { opacity: 0; transform: translateX(-35%) scaleY(1.4); }
-  30%  { opacity: 1; }
-  100% { opacity: 0; transform: translateX(35%) scaleY(1.4); }
+  0%   { opacity: 0; transform: translateX(-45%) scale(.7, 1.4); }
+  22%  { opacity: 1; transform: translateX(-6%) scale(1.05, 1.4); }
+  100% { opacity: 0; transform: translateX(34%) scale(1.1, 1.4); }
 }
 
-/* 6. Impact ― 集中線 */
+/* 6. Impact ― 回転しながら収束する集中線 */
 .battle-fx--impact {
-  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.5) 0deg 2deg, transparent 2deg 9deg);
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.62) 0deg 2deg, transparent 2deg 9deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 14%, #000 58%);
+          mask-image: radial-gradient(circle at 50% 50%, transparent 14%, #000 58%);
   animation-name: fxImpact;
+  animation-timing-function: cubic-bezier(.1,.9,.2,1);
 }
 @keyframes fxImpact {
-  0%   { opacity: 0; transform: scale(1.6); }
-  25%  { opacity: .85; transform: scale(1); }
-  100% { opacity: 0; transform: scale(.8); }
+  0%   { opacity: 0; transform: scale(1.9) rotate(0deg); }
+  20%  { opacity: .95; transform: scale(1.05) rotate(3deg); }
+  100% { opacity: 0; transform: scale(.78) rotate(12deg); }
 }
 
-/* 7. Explosion ― 大爆発（多重） */
+/* 7. Explosion ― 大爆発（多重＋リング） */
 .battle-fx--explosion {
   background:
     radial-gradient(circle at 38% 60%, rgba(255,220,150,.9) 0%, rgba(255,120,20,.7) 18%, transparent 36%),
@@ -976,6 +1218,113 @@ button {
   100% { opacity: 0; transform: scale(1.2) rotate(6deg); }
 }
 
+/* 18. Aura ― 立ちのぼる覚醒の気流（足元から上へ） */
+.battle-fx--aura {
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(140,195,255,.6), transparent 62%),
+    repeating-linear-gradient(90deg, transparent 0 30px, rgba(175,218,255,.34) 30px 33px, transparent 33px 64px);
+  -webkit-mask-image: linear-gradient(0deg, #000 0%, rgba(0,0,0,.6) 45%, transparent 90%);
+          mask-image: linear-gradient(0deg, #000 0%, rgba(0,0,0,.6) 45%, transparent 90%);
+  animation-name: fxAura;
+  animation-timing-function: ease-out;
+}
+@keyframes fxAura {
+  0%   { opacity: 0; transform: translateY(34%) scaleY(.6); }
+  22%  { opacity: 1; }
+  70%  { opacity: .8; }
+  100% { opacity: 0; transform: translateY(-24%) scaleY(1.35); }
+}
+
+/* 19. Rush ― 突進：中心から噴き出す放射状の流線 */
+.battle-fx--rush {
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.78) 0 .9deg, transparent .9deg 5.5deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 16%, #000 62%);
+          mask-image: radial-gradient(circle at 50% 50%, transparent 16%, #000 62%);
+  animation-name: fxRush;
+  animation-timing-function: cubic-bezier(.2,.7,.2,1);
+}
+@keyframes fxRush {
+  0%   { opacity: 0; transform: scale(.55) rotate(0deg); }
+  25%  { opacity: 1; transform: scale(1) rotate(2deg); }
+  100% { opacity: 0; transform: scale(1.7) rotate(6deg); }
+}
+
+/* 20. Combo ― 三連斬（0 / 28% / 56% の時間差で走る） */
+.battle-fx--combo {
+  background: linear-gradient(100deg, transparent 46%, rgba(255,255,255,.98) 49.4%, rgba(150,225,255,.9) 50.6%, transparent 54%);
+  animation: fxComboSlash calc(var(--fx-duration, 1000ms) * .42) cubic-bezier(.1,.8,.2,1) both;
+}
+.battle-fx--combo::before,
+.battle-fx--combo::after {
+  content: "";
+  position: absolute; inset: -20%;
+}
+.battle-fx--combo::before {
+  background: linear-gradient(72deg, transparent 46%, rgba(255,255,255,.98) 49.5%, rgba(120,200,255,.9) 50.6%, transparent 54%);
+  animation: fxComboSlash calc(var(--fx-duration, 1000ms) * .42) cubic-bezier(.1,.8,.2,1) both;
+  animation-delay: calc(var(--fx-duration, 1000ms) * .28);
+}
+.battle-fx--combo::after {
+  background: linear-gradient(132deg, transparent 46%, rgba(255,255,255,1) 49.5%, rgba(255,200,160,.9) 50.6%, transparent 54%);
+  animation: fxComboSlash calc(var(--fx-duration, 1000ms) * .42) cubic-bezier(.1,.8,.2,1) both;
+  animation-delay: calc(var(--fx-duration, 1000ms) * .56);
+}
+@keyframes fxComboSlash {
+  0%   { opacity: 0; transform: translateX(-42%) scale(.7, 1.4); }
+  25%  { opacity: 1; transform: translateX(-4%) scale(1.05, 1.4); }
+  100% { opacity: 0; transform: translateX(32%) scale(1.1, 1.4); }
+}
+
+/* 21. Burst ― 破片が四方へ飛び散る衝撃 */
+.battle-fx--burst {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.95) 0%, rgba(255,210,120,.6) 14%, transparent 34%),
+    repeating-conic-gradient(from 10deg at 50% 50%, rgba(255,255,255,.95) 0 3deg, transparent 3deg 23deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 6%, transparent 62%);
+          mask-image: radial-gradient(circle at 50% 50%, #000 6%, transparent 62%);
+  animation-name: fxBurst;
+  animation-timing-function: cubic-bezier(.1,.9,.2,1);
+}
+@keyframes fxBurst {
+  0%   { opacity: 0; transform: scale(.2) rotate(0deg); }
+  16%  { opacity: 1; transform: scale(1) rotate(6deg); }
+  100% { opacity: 0; transform: scale(1.9) rotate(16deg); }
+}
+
+/* 22. Blast ― 横薙ぎの閃光ビーム */
+.battle-fx--blast {
+  background:
+    linear-gradient(0deg, transparent 43%, rgba(120,200,255,.5) 47%, rgba(255,255,255,.98) 50%, rgba(120,200,255,.5) 53%, transparent 57%),
+    radial-gradient(ellipse at 50% 50%, rgba(160,215,255,.45), transparent 64%);
+  animation-name: fxBlast;
+  animation-timing-function: cubic-bezier(.1,.9,.2,1);
+}
+@keyframes fxBlast {
+  0%   { opacity: 0; transform: translateX(-55%) scaleY(.1); }
+  18%  { opacity: 1; transform: translateX(0) scaleY(1.15); }
+  60%  { opacity: .9; transform: translateX(6%) scaleY(.9); }
+  100% { opacity: 0; transform: translateX(14%) scaleY(.3); }
+}
+
+/* 23. Crack ― 画面に走るひび割れ */
+.battle-fx--crack {
+  background:
+    linear-gradient(83deg,  transparent 49.7%, rgba(255,255,255,.9) 50%, transparent 50.5%),
+    linear-gradient(32deg,  transparent 49.7%, rgba(255,255,255,.85) 50%, transparent 50.5%),
+    linear-gradient(142deg, transparent 49.7%, rgba(255,255,255,.85) 50%, transparent 50.5%),
+    linear-gradient(112deg, transparent 49.8%, rgba(220,240,255,.8) 50%, transparent 50.4%),
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.35), transparent 28%);
+  animation-name: fxCrack;
+  animation-timing-function: steps(4, end);
+}
+@keyframes fxCrack {
+  0%   { opacity: 0; transform: scale(.9); }
+  14%  { opacity: 1; transform: scale(1); }
+  70%  { opacity: .8; }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+
 /* ============================================================
    スマホ・タブレット対応 追加設定
    ============================================================ */
@@ -993,7 +1342,7 @@ button, .choice, .save-slot, .message-panel { touch-action:manipulation; -webkit
   .speaker { top:-27px; left:14px; padding:5px 30px; font-size:clamp(14px,2vw,18px); }
   .message { max-width:100%; font-size:clamp(16px,2.8vw,22px); line-height:1.7; }
   .continue { right:20px; bottom:18px; width:12px; height:12px; }
-  .choices { left:8%; right:8%; bottom:210px; gap:12px; }
+  .choices { left:8%; right:8%; bottom:270px; gap:20px; }
   .choice { min-height:52px; padding:13px 28px; font-size:clamp(15px,2.5vw,19px); letter-spacing:1px; }
   .mobile-buttons { top:12px; right:12px; gap:8px; }
   .mobile-buttons button { min-height:38px; padding:7px 14px; font-size:12px; letter-spacing:1px; }
@@ -1010,12 +1359,12 @@ button, .choice, .save-slot, .message-panel { touch-action:manipulation; -webkit
   .topbar { top:8px; left:10px; right:10px; font-size:10px; }
   .status { display:none; }
   .sprite { width:68vw; height:78vh; max-width:440px; bottom:-32vh; background-position:bottom center; }
-  .sprite--speaking { transform:translateX(-50%) scale(1.02); }
+  .sprite--speaking { transform:translateX(-50%) scale(1.01); }
   .message-panel { left:3%; right:3%; bottom:max(2.5%,env(safe-area-inset-bottom)); min-height:135px; padding:20px 18px 35px; border-width:1px; }
   .speaker { top:-24px; left:10px; padding:4px 24px; border-left-width:4px; font-size:15px; letter-spacing:1px; }
   .message { width:100%; font-size:clamp(15px,4vw,18px); line-height:1.65; word-break:break-word; overflow-wrap:anywhere; }
   .continue { right:16px; bottom:15px; width:11px; height:11px; }
-  .choices { left:7%; right:7%; bottom:180px; gap:10px; }
+  .choices { left:7%; right:7%; bottom:240px; gap:16px; }
   .choice { width:100%; min-height:48px; padding:11px 18px; font-size:clamp(14px,3.8vw,17px); letter-spacing:.5px; border-left-width:4px; }
   .choice:hover { transform:skewX(-20deg); }
   .choice:active { transform:skewX(-20deg) scale(.97); }
@@ -1035,7 +1384,7 @@ button, .choice, .save-slot, .message-panel { touch-action:manipulation; -webkit
   .message-panel { min-height:125px; padding:18px 15px 32px; }
   .speaker { top:-22px; padding:4px 18px; font-size:13px; }
   .message { font-size:15px; line-height:1.6; }
-  .choices { left:6%; right:6%; bottom:165px; gap:8px; }
+  .choices { left:6%; right:6%; bottom:225px; gap:13px; }
   .choice { min-height:44px; padding:9px 14px; font-size:14px; }
   .mobile-buttons button { min-width:50px; padding:5px 8px; font-size:9px; }
 }
@@ -1045,7 +1394,7 @@ button, .choice, .save-slot, .message-panel { touch-action:manipulation; -webkit
   .message-panel { left:4%; right:4%; bottom:3%; min-height:95px; padding:14px 22px 25px; }
   .speaker { top:-22px; font-size:13px; }
   .message { font-size:clamp(13px,2vw,17px); line-height:1.45; }
-  .choices { left:15%; right:15%; bottom:125px; gap:6px; }
+  .choices { left:15%; right:15%; bottom:175px; gap:10px; }
   .choice { min-height:38px; padding:7px 18px; font-size:13px; }
   .mobile-buttons { top:6px; right:8px; }
   .mobile-buttons button { min-height:28px; padding:4px 9px; font-size:9px; }
@@ -1062,4 +1411,62 @@ button, .choice, .save-slot, .message-panel { touch-action:manipulation; -webkit
 
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
+
+
+/* ============================================================
+   AUTO SAVE（章が切り替わったときだけ自動保存）
+   ------------------------------------------------------------
+   ・SAVE / LOAD メニューの先頭に専用スロットが並ぶ（全幅）。
+   ・SAVE画面では閲覧のみ（手動で上書き不可）、LOAD画面で選べる。
+   ============================================================ */
+.save-slot--auto {
+  grid-column: 1 / -1;
+  height: auto;
+  min-height: 92px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 18px;
+  border-color: #00ccff;
+  background: linear-gradient(90deg, rgba(0, 70, 140, .55), rgba(0, 20, 40, .85));
+}
+.save-slot--auto:disabled {
+  opacity: .8;
+  cursor: default;
+}
+.save-slot--auto:disabled:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: #00ccff;
+  background: linear-gradient(90deg, rgba(0, 70, 140, .55), rgba(0, 20, 40, .85));
+  color: #c9e9ff;
+}
+.auto-tag  { font-size: 12px; letter-spacing: 6px; font-weight: bold; color: #00ccff; }
+.auto-main { font-size: 18px; font-weight: bold; }
+.auto-sub  { font-size: 13px; opacity: .85; }
+.auto-date { font-size: 11px; opacity: .6; }
+
+.autosave-toast {
+  position: absolute;
+  z-index: 1500;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 24px;
+  border: 1px solid #00aaff;
+  background: rgba(0, 10, 30, .86);
+  color: #9fdcff;
+  font-size: 12px;
+  letter-spacing: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+.autosave-toast.show {
+  animation: autosaveToast 2.4s ease both;
+}
+@keyframes autosaveToast {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+  12%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+  78%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
 }
