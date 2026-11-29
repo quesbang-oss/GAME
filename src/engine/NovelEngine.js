@@ -33,6 +33,13 @@
  *
  *   書かなかったレイヤーの状態は「そのまま維持」される（勝手に消さない）。
  *
+ * 追加機能（このバージョン）
+ *   ・コマンド末尾に「@遅延」を付けると、そのコマンドだけ遅れて実行される。
+ *       例) "Battle Slash:0.4s@0.6s"   → 0.6秒後に斬撃を出す（演出の振り付け用）
+ *   ・SCENES: 背景ごとに「カメラワーク（ゆっくりズーム/パン）＋環境光」を自動適用
+ *   ・SPRITE_FX: 立ち絵の動き（jump / lunge / recoil / knockback など）
+ *   ・オートセーブ: 章（第N章）が切り替わった瞬間だけ専用スロットへ自動保存
+ *
  * 互換性について
  *   旧来の書式（node.background / node.sprites / node.choices / ラベル分岐）は
  *   そのまま動作する。新コマンドは旧書式の後に実行され、両者は共存する。
@@ -85,9 +92,36 @@ const POSITIONS = {
  *     （style.css の @keyframes と1対1で対応。削除しないこと）
  * ============================================================ */
 const ANIMATIONS = {
-  enter: ["slideInLeft", "slideInRight", "fadeIn", "riseIn", "popIn"],
-  exit: ["slideOutLeft", "slideOutRight", "fadeOut"],
-  effect: ["glow", "shake"]
+  enter: [
+    "slideInLeft", "slideInRight", "fadeIn", "riseIn", "popIn",
+    "bounce", "bounceIn", "dropIn", "zoomIn", "dashInLeft", "dashInRight"
+  ],
+  exit: [
+    "slideOutLeft", "slideOutRight", "fadeOut",
+    "sinkOut", "zoomOut", "dashOutLeft", "dashOutRight", "blastOut"
+  ],
+  effect: [
+    "glow", "shake", "jump", "tremble", "sway", "nod",
+    "flinch", "recoil", "lunge", "knockback", "spin"
+  ]
+};
+
+/* 立ち絵の「ワンポイント演出」。keyframes は style.css に対応。
+ *   loop:true … 止めるまで続く（glow など）／それ以外は dur(ms) で自動終了。
+ *   translate / rotate / scale の個別プロパティで動かすので、
+ *   登場アニメ（transform）と同時に重ねても喧嘩しない。 */
+const SPRITE_FX = {
+  glow:      { keyframes: "glowPulse",   dur: 2400, loop: true, ease: "ease-in-out" },
+  shake:     { keyframes: "shakeEmphasis", dur: 420 },
+  jump:      { keyframes: "fxJump",      dur: 520, ease: "cubic-bezier(.2,.8,.3,1)" },
+  tremble:   { keyframes: "fxTremble",   dur: 700, ease: "linear" },
+  sway:      { keyframes: "fxSway",      dur: 1600, ease: "ease-in-out" },
+  nod:       { keyframes: "fxNod",       dur: 520 },
+  flinch:    { keyframes: "fxFlinch",    dur: 420 },
+  recoil:    { keyframes: "fxRecoil",    dur: 560 },
+  lunge:     { keyframes: "fxLunge",     dur: 460, ease: "cubic-bezier(.1,.9,.2,1)" },
+  knockback: { keyframes: "fxKnockback", dur: 760, ease: "cubic-bezier(.1,.8,.2,1)" },
+  spin:      { keyframes: "fxSpin",      dur: 700 }
 };
 
 const DEFAULT_ENTER_ANIM = "fadeIn";
@@ -125,8 +159,56 @@ const EFFECTS = {
   Noise:    { className: "fx--noise" },
   Glitch:   { className: "fx--glitch", transient: true },
   Zoom:     { className: "fx--zoom", transient: true },
-  Shake:    { stage: "stage--shake", transient: true }
+  Shake:    { stage: "stage--shake", transient: true },
+  Punch:    { stage: "stage--punch", transient: true }
 };
+
+/* ============================================================
+ * [4b] SCENES  ―  背景ごとのカメラワークと環境光（自動適用）
+ *
+ *   背景が切り替わったとき、画像ファイル名（拡張子なし）で下表を引き、
+ *     camera  … 背景がゆっくり動く（zoom_in / zoom_out / pan_left /
+ *               pan_right / sway）。time はその所要時間(ms)。
+ *     ambient … AMBIENTS の薄い色フィルタを Effect Layer へ重ねる。
+ *   画像パスそのものは一切変えていない（ファイル名で判定するだけ）。
+ *   ここに無い背景は何もしない。
+ * ============================================================ */
+const SCENES = {
+  world_map:        { camera: "zoom_in",   time: 16000 },
+  academy_morning:  { camera: "pan_right", time: 14000, ambient: "Dawn" },
+  news_studio:      { camera: "zoom_in",   time: 12000, ambient: "Cool" },
+  night_street:     { camera: "zoom_in",   time: 14000, ambient: "NightSoft" },
+  memory_blur:      { camera: "zoom_out",  time: 9000,  ambient: "Memory" },
+  awakening_light:  { camera: "zoom_in",   time: 5000,  ambient: "Awaken" },
+  battle_effect:    { camera: "sway",      time: 2400,  ambient: "BattleTint" },
+  living_room:      { camera: "pan_left",  time: 16000, ambient: "Warm" },
+  leith_room:       { camera: "zoom_out",  time: 16000, ambient: "Warm" },
+  airi_lab:         { camera: "pan_right", time: 14000, ambient: "Cool" },
+  mona_airport:     { camera: "pan_left",  time: 14000 },
+  airplane_inside:  { camera: "sway",      time: 5200 },
+  mona_sunny:       { camera: "zoom_out",  time: 12000, ambient: "Sun" },
+  manna_gate:       { camera: "zoom_in",   time: 12000 },
+  manna_back:       { camera: "pan_right", time: 14000, ambient: "NightSoft" },
+  manna_high:       { camera: "pan_left",  time: 14000, ambient: "Dawn" },
+  ceo_room:         { camera: "zoom_in",   time: 14000, ambient: "Cool" },
+  prison:           { camera: "zoom_in",   time: 16000, ambient: "Dark" }
+};
+
+// 環境光（どれも「うっすら」。主役は背景と立ち絵）
+const AMBIENTS = {
+  Dawn:       { background: "linear-gradient(180deg, rgba(255,230,190,.10), rgba(255,255,255,0) 55%)" },
+  Cool:       { background: "linear-gradient(180deg, rgba(90,140,220,.10), rgba(0,20,60,.14))" },
+  Warm:       { background: "linear-gradient(180deg, rgba(255,190,120,.09), rgba(60,20,0,.14))" },
+  Sun:        { background: "radial-gradient(circle at 80% 8%, rgba(255,240,190,.22), transparent 55%)" },
+  NightSoft:  { background: "linear-gradient(180deg, rgba(0,10,40,.22), rgba(0,0,15,.32))" },
+  Memory:     { background: "rgba(150,110,60,.16)", backdropFilter: "sepia(.55) blur(1.5px)" },
+  Awaken:     { background: "radial-gradient(circle at 50% 48%, rgba(120,170,255,.18), rgba(0,10,50,.34) 80%)" },
+  BattleTint: { background: "radial-gradient(circle at 50% 50%, transparent 45%, rgba(40,0,10,.40) 100%)" },
+  Dark:       { background: "linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.55))" }
+};
+
+const CAMERA_MOVES = ["zoom_in", "zoom_out", "pan_left", "pan_right", "sway"];
+const CAMERA_CLASSES = ["bg-cam", ...CAMERA_MOVES.map((m) => `bg-cam--${m}`)];
 
 /* ============================================================
  * [5] BATTLES  ―  Battle Layer の演出一覧
@@ -138,16 +220,16 @@ const EFFECTS = {
  *     巨大な画像素材は一切増やしていないので、追加はCSSクラス1つで済む。
  * ============================================================ */
 const BATTLES = {
-  Boom:      { className: "battle-fx--boom" },
+  Boom:      { className: "battle-fx--boom", stage: "stage--punch" },
   Flash:     { className: "battle-fx--flash" },
-  Hit:       { className: "battle-fx--hit" },
-  Critical:  { className: "battle-fx--critical", stage: "stage--shake" },
-  Slash:     { className: "battle-fx--slash" },
-  Impact:    { className: "battle-fx--impact" },
+  Hit:       { className: "battle-fx--hit", stage: "stage--punch" },
+  Critical:  { className: "battle-fx--critical", stage: "stage--shake-hard" },
+  Slash:     { className: "battle-fx--slash", stage: "stage--punch" },
+  Impact:    { className: "battle-fx--impact", stage: "stage--punch" },
   Shake:     { className: "battle-fx--none", stage: "stage--shake" },
-  Explosion: { className: "battle-fx--explosion", stage: "stage--shake" },
+  Explosion: { className: "battle-fx--explosion", stage: "stage--shake-hard" },
   Spark:     { className: "battle-fx--spark" },
-  Shockwave: { className: "battle-fx--shockwave" },
+  Shockwave: { className: "battle-fx--shockwave", stage: "stage--punch" },
   Fire:      { className: "battle-fx--fire" },
   Smoke:     { className: "battle-fx--smoke" },
   Electric:  { className: "battle-fx--electric" },
@@ -155,7 +237,14 @@ const BATTLES = {
   Dark:      { className: "battle-fx--dark" },
   Freeze:    { className: "battle-fx--freeze" },
   Light:     { className: "battle-fx--light" },
-  Cross:     { className: "battle-fx--cross" }
+  Cross:     { className: "battle-fx--cross", stage: "stage--punch" },
+  // ---- 追加（躍動感アップ用） ----
+  Aura:      { className: "battle-fx--aura" },                                // 覚醒の気流
+  Rush:      { className: "battle-fx--rush", stage: "stage--rush" },          // 突進（放射状の流線＋寄り）
+  Combo:     { className: "battle-fx--combo", stage: "stage--shake" },        // 連続斬り
+  Burst:     { className: "battle-fx--burst", stage: "stage--punch" },        // 破片が飛び散る衝撃
+  Blast:     { className: "battle-fx--blast", stage: "stage--shake-hard" },   // 横薙ぎの閃光ビーム
+  Crack:     { className: "battle-fx--crack", stage: "stage--punch" }         // 画面に走るひび
 };
 
 /* ============================================================
@@ -250,8 +339,17 @@ function parseCommand(line) {
     return null;
   }
 
-  const rest = head[2].trim();
-  const base = { command: commandKey, layer: COMMANDS[commandKey], source: text };
+  let rest = head[2].trim();
+  const base = { command: commandKey, layer: COMMANDS[commandKey], source: text, delay: 0 };
+
+  // 末尾の「@0.6s」は「このコマンドだけ遅らせて実行する」指定（Choose以外）
+  if (commandKey !== "Choose") {
+    const dm = /\s*@\s*(\d+(?:\.\d+)?\s*(?:ms|s)?)\s*$/i.exec(rest);
+    if (dm) {
+      base.delay = parseDuration(dm[1], 0);
+      rest = rest.slice(0, dm.index).trim();
+    }
+  }
 
   // --- Choose ("ラベル",行き先 or "ラベル",行き先) --------------------------
   if (commandKey === "Choose") {
@@ -316,6 +414,15 @@ export class NovelEngine {
     this.timers = new Set();
     // 選択肢表示中フラグ（表示中はクリック／Enterで進まない）
     this.chooseActive = false;
+    // 遅延コマンドのタイマー（ノードが進んだら取り消す）
+    this.pendingCmd = new Set();
+    // 画面揺れ等のステージ用クラスのタイマー（クラス名 → timer id）
+    this.stageTimers = new Map();
+    // 背景ごとの自動演出（カメラ／環境光）の管理
+    this.sceneStem = null;
+    this.ambientEl = null;
+    // オートセーブ用：直前に表示していた「章」のキー
+    this.lastChapterKey = null;
 
     this.renderShell();
     this.bindEvents();
@@ -325,6 +432,9 @@ export class NovelEngine {
     this.closeSave.onclick = () => {
       this.saveMenu.classList.add("hidden");
     };
+
+    // 選択肢の位置はテキスト枠の高さに合わせるので、画面サイズが変わったら再計算する
+    window.addEventListener("resize", () => this.placeChoices());
   }
 
   /* --------------------------------------------------------------
@@ -413,6 +523,9 @@ export class NovelEngine {
         <!-- ▼ Choose Layer（最前面）: 選択肢 -->
         <div class="${LAYERS.CHOOSE.className}" id="${LAYERS.CHOOSE.id}"></div>
 
+        <!-- オートセーブ通知（章が切り替わった瞬間だけ短く表示） -->
+        <div class="autosave-toast" id="autosaveToast" aria-live="polite">AUTO SAVE</div>
+
         <!-- セーブ/ロード兼用メニュー (モードによって中身を切り替え) -->
         <div class="save-menu hidden" id="saveMenu">
           <div class="save-title" id="saveTitle">記録 / 読込</div>
@@ -441,6 +554,7 @@ export class NovelEngine {
     this.message = this.root.querySelector("#message");
     this.continueLabel = this.root.querySelector("#continue");
     this.saveMenu = this.root.querySelector("#saveMenu");
+    this.autosaveToast = this.root.querySelector("#autosaveToast");
     this.saveTitle = this.root.querySelector("#saveTitle");
     this.saveGrid = this.root.querySelector("#saveGrid");
     this.closeSave = this.root.querySelector("#closeSave");
@@ -515,6 +629,41 @@ export class NovelEngine {
   clearTimers() {
     for (const id of this.timers) clearTimeout(id);
     this.timers.clear();
+    this.pendingCmd.clear();
+    this.stageTimers.clear();
+  }
+
+  // 「@遅延」付きコマンド用。ノードが進んだら取り消せるよう別管理する。
+  delayCmd(fn, ms) {
+    const id = this.delay(fn, ms);
+    this.pendingCmd.add(id);
+    return id;
+  }
+
+  cancelPendingCommands() {
+    for (const id of this.pendingCmd) {
+      clearTimeout(id);
+      this.timers.delete(id);
+    }
+    this.pendingCmd.clear();
+  }
+
+  // .stage に一時クラスを当てる（同じクラスでも毎回アニメを最初からやり直す）
+  pulseStage(cls, duration) {
+    if (!cls) return;
+    const prev = this.stageTimers.get(cls);
+    if (prev) {
+      clearTimeout(prev);
+      this.timers.delete(prev);
+    }
+    this.stage.classList.remove(cls);
+    void this.stage.offsetWidth; // アニメ再始動
+    this.stage.classList.add(cls);
+    const id = this.delay(() => {
+      this.stage.classList.remove(cls);
+      this.stageTimers.delete(cls);
+    }, duration);
+    this.stageTimers.set(cls, id);
   }
 
   /**
@@ -535,6 +684,7 @@ export class NovelEngine {
    */
   renderSaveSlots(mode) {
     this.saveGrid.innerHTML = ""; // 一旦空にする
+    this.appendAutoSlot(mode);
 
     for (let i = 1; i <= 8; i++) {
       const slot = document.createElement("button");
@@ -618,6 +768,7 @@ export class NovelEngine {
     if (!data) return;
 
     this.index = this.restorePosition(data);
+    this.syncChapterKey(); // ロード直後に「章が変わった」と誤判定してオートセーブを上書きしない
 
     // メニューを即座に閉じ、ゲーム画面を再描画する
     this.saveMenu.classList.add("hidden");
@@ -645,6 +796,8 @@ export class NovelEngine {
     // Effect Layer
     this.effectEls.clear();
     this.effectLayer.replaceChildren();
+    this.ambientEl = null;
+    this.sceneStem = null; // ロード後に背景の自動演出をもう一度かけ直すため
 
     // Battle Layer
     this.battleLayer.replaceChildren();
@@ -662,11 +815,14 @@ export class NovelEngine {
       this.background.style.transition = "";
     }
 
-    this.stage.classList.remove("stage--shake");
+    this.stage.classList.remove("stage--shake", "stage--shake-hard", "stage--punch", "stage--rush");
+    this.stageTimers.clear();
+    this.background?.classList.remove(...CAMERA_CLASSES);
   }
 
   start() {
     this.index = 0;
+    this.lastChapterKey = null;
     this.resetLayers();
     this.saveMenu.classList.add("hidden");
     this.showCurrent();
@@ -703,6 +859,8 @@ export class NovelEngine {
       return;
     }
 
+    this.cancelPendingCommands();
+
     this.chapter.textContent = node.chapter ?? "序章";
     this.clock.textContent = node.time ?? "";
 
@@ -718,6 +876,9 @@ export class NovelEngine {
     if (node.setState) {
       Object.assign(this.state, node.setState);
     }
+
+    // --- 章が切り替わった瞬間だけオートセーブ ---
+    this.checkAutoSave(node);
 
     // --- Character Layer（旧書式） ---
     this.applySprites(node);
@@ -760,25 +921,31 @@ export class NovelEngine {
       const parsed = parseCommand(line);
       if (!parsed) continue;
 
-      switch (parsed.command) {
-        case "Choose":
-          this.runChooseCommand(parsed);
-          break;
-        case "Battle":
-          this.runBattleCommand(parsed);
-          break;
-        case "Effect":
-          this.runEffectCommand(parsed);
-          break;
-        case "Character":
-          this.runCharacterCommand(parsed, node);
-          break;
-        case "Back":
-          this.runBackCommand(parsed, node);
-          break;
-        default:
-          console.warn(`[Command] 処理できないコマンドです: "${parsed.source}"`);
-      }
+      const exec = () => {
+        switch (parsed.command) {
+          case "Choose":
+            this.runChooseCommand(parsed);
+            break;
+          case "Battle":
+            this.runBattleCommand(parsed);
+            break;
+          case "Effect":
+            this.runEffectCommand(parsed);
+            break;
+          case "Character":
+            this.runCharacterCommand(parsed, node);
+            break;
+          case "Back":
+            this.runBackCommand(parsed, node);
+            break;
+          default:
+            console.warn(`[Command] 処理できないコマンドです: "${parsed.source}"`);
+        }
+      };
+
+      // 「@遅延」付きなら、その時間だけ待ってから実行（演出の振り付け）
+      if (parsed.delay > 0) this.delayCmd(exec, parsed.delay);
+      else exec();
     }
   }
 
@@ -795,6 +962,18 @@ export class NovelEngine {
       this.choices.appendChild(button);
     }
     this.chooseActive = this.choices.childElementCount > 0;
+    this.placeChoices();
+  }
+
+  // 選択肢を「テキスト枠＋名前タグ」のすぐ上へ置く（文章が3行でも4行でも被らない）。
+  placeChoices() {
+    if (!this.choices || !this.choices.childElementCount) return;
+    const stageRect = this.stage.getBoundingClientRect();
+    const panelRect = this.messagePanel.getBoundingClientRect();
+    const SPEAKER_TAG = 34; // 名前タグが枠の上へはみ出す高さ
+    const MARGIN = 26;      // 枠との余白
+    const bottom = Math.max(0, stageRect.bottom - panelRect.top) + SPEAKER_TAG + MARGIN;
+    this.choices.style.bottom = `${Math.round(bottom)}px`;
   }
 
   // Choose ("こんにちはという",11 or "黙れという",11a)
@@ -846,10 +1025,8 @@ export class NovelEngine {
     // 後から出したものほど前面（appendChild = DOMの後ろ）
     this.battleLayer.appendChild(el);
 
-    if (found.def.stage) {
-      this.stage.classList.add(found.def.stage);
-      this.delay(() => this.stage.classList.remove(found.def.stage), duration);
-    }
+    // 画面揺れ・寄り（stage--punch など）。毎回頭からやり直す。
+    if (found.def.stage) this.pulseStage(found.def.stage, duration);
 
     // 指定時間で自動終了。DOMも残さない。
     this.delay(() => el.remove(), duration);
@@ -877,8 +1054,7 @@ export class NovelEngine {
 
     // .stage に一時クラスを当てるだけの演出（Shake など）
     if (def.stage) {
-      this.stage.classList.add(def.stage);
-      this.delay(() => this.stage.classList.remove(def.stage), duration);
+      this.pulseStage(def.stage, duration);
       if (!def.style && !def.className) return;
     }
 
@@ -998,6 +1174,70 @@ export class NovelEngine {
     return undefined;
   }
 
+  /* --- 立ち絵アニメの管理 ---------------------------------------
+   *   el._base … 登場／退場／更新アニメ（終わったら自動で外す）
+   *   el._fx   … ワンポイント演出（jump など）。複数を同時に重ねられる
+   *   inline の animation は1本しか持てないので、両者をカンマで連結して
+   *   書き込む。これで「登場しながら揺れる」「光り続けながら跳ねる」が成立する。
+   * ------------------------------------------------------------ */
+  refreshSpriteAnim(el) {
+    const parts = [el._base, ...Object.values(el._fx ?? {})].filter(Boolean);
+    el.style.animation = parts.join(", ");
+  }
+
+  setSpriteBase(el, animation, duration, persist = false) {
+    el._base = animation;
+    const token = (el._baseToken = {});
+    this.refreshSpriteAnim(el);
+    if (persist) return;
+    this.delay(() => {
+      if (el._baseToken !== token || el._exiting) return;
+      el._base = "";
+      this.refreshSpriteAnim(el);
+    }, duration + 50);
+  }
+
+  playSpriteFx(el, name) {
+    const def = SPRITE_FX[name];
+    if (!def) return;
+    el._fx = el._fx ?? {};
+
+    // 向きの基準：画面の左側にいる立ち絵は右（中央側）へ踏み込み、右側は左へ。
+    //   --dir  … 中央へ向かう向き（lunge / recoil）
+    //   --away … 中央から離れる向き（knockback）
+    const x = parseFloat(el.style.getPropertyValue("--sprite-x")) || 50;
+    const dir = x > 50 ? -1 : 1;
+    el.style.setProperty("--dir", String(dir));
+    el.style.setProperty("--away", String(x === 50 ? 1 : -dir));
+
+    // 同じ演出をもう一度かけるときは頭からやり直す
+    if (el._fx[name]) {
+      delete el._fx[name];
+      el.style.animation = "none";
+      this.refreshSpriteAnim(el);
+      void el.offsetWidth;
+    }
+
+    el._fx[name] = `${def.keyframes} ${def.dur}ms ${def.ease ?? "ease-out"}${def.loop ? " infinite" : ""}`;
+    el.classList.add(`sprite--${name}`);
+    this.refreshSpriteAnim(el);
+
+    if (!def.loop) {
+      this.delay(() => {
+        if (!el._fx) return;
+        delete el._fx[name];
+        el.classList.remove(`sprite--${name}`);
+        this.refreshSpriteAnim(el);
+      }, def.dur + 40);
+    }
+  }
+
+  stopSpriteFx(el) {
+    for (const name of Object.keys(SPRITE_FX)) el.classList.remove(`sprite--${name}`);
+    el._fx = {};
+    this.refreshSpriteAnim(el);
+  }
+
   /**
    * ノードの `sprites` 定義を読み取り、立ち絵の登場・退場・更新を行う。
    * （既存関数をそのまま新システムの中核として再利用している）
@@ -1031,7 +1271,9 @@ export class NovelEngine {
         if (el) {
           const outAnim = anim && ANIMATIONS.exit.includes(anim) ? anim : DEFAULT_EXIT_ANIM;
           const outDuration = durationOverride ?? EXIT_ANIM_DURATION;
-          el.style.animation = `${outAnim} ${outDuration}ms ease forwards`;
+          el._exiting = true;
+          el._fx = {};
+          this.setSpriteBase(el, `${outAnim} ${outDuration}ms ease forwards`, outDuration, true);
           const target = el;
           this.delay(() => target.remove(), outDuration);
           this.spriteEls.delete(id);
@@ -1051,7 +1293,8 @@ export class NovelEngine {
         this.spriteEls.set(id, el);
 
         const inAnim = anim && ANIMATIONS.enter.includes(anim) ? anim : DEFAULT_ENTER_ANIM;
-        el.style.animation = `${inAnim} ${durationOverride ?? ENTER_ANIM_DURATION}ms ease forwards`;
+        const inDuration = durationOverride ?? ENTER_ANIM_DURATION;
+        this.setSpriteBase(el, `${inAnim} ${inDuration}ms ease forwards`, inDuration);
       } else {
         // 既にいるキャラを改めて「登場」させたときだけ最前面へ移動する。
         // （旧書式の sprites では移動しない＝従来の重なり順をそのまま維持）
@@ -1061,7 +1304,8 @@ export class NovelEngine {
         if (anim) {
           el.style.animation = "none";
           void el.offsetWidth;
-          el.style.animation = `${anim} ${durationOverride ?? UPDATE_ANIM_DURATION}ms ease`;
+          const upDuration = durationOverride ?? UPDATE_ANIM_DURATION;
+          this.setSpriteBase(el, `${anim} ${upDuration}ms ease`, upDuration);
         }
       }
 
@@ -1093,17 +1337,12 @@ export class NovelEngine {
         el.classList.remove("sprite--has-image");
       }
 
-      // エフェクト処理
-      if (effect === "glow") {
-        el.classList.add("sprite--glow");
-      } else if (effect === "shake") {
-        el.classList.remove("sprite--shake");
-        void el.offsetWidth;
-        el.classList.add("sprite--shake");
-      } else if (effect === "none") {
+      // エフェクト処理（glow / shake / jump / lunge / recoil / knockback …）
+      if (effect === "none") {
         // 既存シナリオ側で「発動していたエフェクトを止める」ために使われている指定
-        el.classList.remove("sprite--glow");
-        el.classList.remove("sprite--shake");
+        this.stopSpriteFx(el);
+      } else if (effect && SPRITE_FX[effect]) {
+        this.playSpriteFx(el, effect);
       }
     }
 
@@ -1126,10 +1365,66 @@ export class NovelEngine {
     if (String(source).includes("/")) {
       this.background.style.backgroundImage = `url(${source})`;
       delete this.background.dataset.scene;
+      this.applyScene(source, this.background); // 背景が変わったときだけ：カメラ＋環境光
     } else {
       this.background.style.backgroundImage = "";
       this.background.dataset.scene = source; // 従来の文字列指定も一応残す
     }
+  }
+
+  // 画像パス → ファイル名（拡張子なし）。SCENES を引くキーになる。
+  sceneStemOf(source) {
+    if (!source || !String(source).includes("/")) return null;
+    return String(source).split("/").pop().replace(/\.[^.]+$/, "");
+  }
+
+  // 背景ごとの自動演出。同じ背景のままなら何もしない（動きを途切れさせない）。
+  applyScene(source, bgEl) {
+    const stem = this.sceneStemOf(source);
+    if (!stem || stem === this.sceneStem) return;
+    this.sceneStem = stem;
+
+    const scene = SCENES[stem] ?? null;
+    this.cameraMove(scene?.camera ?? "still", scene?.time ?? 14000, bgEl);
+    this.setAmbient(scene?.ambient ?? null);
+  }
+
+  // 背景をゆっくり動かす（zoom_in / zoom_out / pan_left / pan_right / sway / still）
+  cameraMove(move, time = 8000, bgEl = null) {
+    const el = bgEl ?? this.background;
+    if (!el) return;
+    el.classList.remove(...CAMERA_CLASSES);
+    el.style.removeProperty("--cam-time");
+    if (!CAMERA_MOVES.includes(move)) return; // still = 止める
+    void el.offsetWidth; // アニメを最初からやり直す
+    el.style.setProperty("--cam-time", `${time}ms`);
+    el.classList.add("bg-cam", `bg-cam--${move}`);
+  }
+
+  // 環境光（背景ごとの薄い色フィルタ）。前のものはゆっくり消える。
+  setAmbient(name) {
+    const old = this.ambientEl;
+    if (old) {
+      old.style.transition = "opacity 700ms linear";
+      old.style.opacity = "0";
+      this.delay(() => old.remove(), 720);
+      this.ambientEl = null;
+    }
+    const def = name ? AMBIENTS[name] : null;
+    if (!def) return;
+
+    const el = document.createElement("div");
+    el.className = "fx fx--ambient";
+    el.dataset.ambient = name;
+    Object.assign(el.style, def);
+    el.style.opacity = "0";
+    // 他のエフェクトより奥（先頭）に置く
+    this.effectLayer.insertBefore(el, this.effectLayer.firstChild);
+    this.ambientEl = el;
+    requestAnimationFrame(() => {
+      el.style.transition = "opacity 900ms linear";
+      el.style.opacity = "1";
+    });
   }
 
   /**
@@ -1144,6 +1439,13 @@ export class NovelEngine {
    */
   runBackCommand(parsed, node) {
     const action = normalizeName(parsed.name);
+
+    // Back Zoom_in:6s / Zoom_out / Pan_left / Pan_right / Sway / Still … カメラワークだけ指定
+    if (action === "still" || CAMERA_MOVES.includes(action)) {
+      this.cameraMove(action, Math.max(parsed.duration, 1500));
+      return;
+    }
+
     const explicit = parsed.args.find((token) => !isDurationToken(token));
     const source = explicit ?? node?.background ?? null;
 
@@ -1178,6 +1480,8 @@ export class NovelEngine {
     newEl.style.transition = `opacity ${duration}ms linear`;
     this.backgroundLayer.appendChild(newEl);
     this.background = newEl;
+    this.sceneStem = null; // フェードで切り替えた背景にも、カメラ＋環境光をかけ直す
+    this.applyScene(source, newEl);
 
     requestAnimationFrame(() => {
       newEl.style.opacity = "1";
@@ -1209,6 +1513,7 @@ export class NovelEngine {
 
   makeSaveSlots() {
     this.saveGrid.innerHTML = "";
+    this.appendAutoSlot("save");
 
     for (let i = 0; i < 12; i++) {
       const button = document.createElement("button");
@@ -1283,6 +1588,7 @@ export class NovelEngine {
 
   makeLoadSlots() {
     this.saveGrid.innerHTML = "";
+    this.appendAutoSlot("load");
 
     for (let i = 0; i < 12; i++) {
       const button = document.createElement("button");
@@ -1332,6 +1638,7 @@ ${data.date}
     if (!data) return;
 
     this.index = this.restorePosition(data);
+    this.syncChapterKey();
     if (data.state) this.state = data.state;
 
     this.saveMenu.classList.add("hidden");
@@ -1340,11 +1647,107 @@ ${data.date}
     this.showCurrent();
   }
 
+  /* ===== AUTO SAVE（章が切り替わったときだけ） ===================== */
+
+  // "第二章　渡航準備" → "第二章" / "世界設定" → "世界設定"
+  chapterKeyOf(chapter) {
+    return String(chapter ?? "序章").trim().split(/[\s\u3000]+/)[0];
+  }
+
+  syncChapterKey() {
+    this.lastChapterKey = this.chapterKeyOf(this.scenario[this.index]?.chapter);
+  }
+
+  checkAutoSave(node) {
+    const key = this.chapterKeyOf(node.chapter);
+    const prev = this.lastChapterKey;
+    this.lastChapterKey = key;
+
+    if (prev === null) return; // ゲーム開始／ロード直後は保存しない
+    if (prev === key) return;  // 章が同じなら保存しない
+    if (node.ending) return;   // エンディング画面から再開しても意味がないので保存しない
+    this.performAutoSave(node);
+  }
+
+  performAutoSave(node = this.scenario[this.index] ?? {}) {
+    const data = {
+      index: this.index,
+      scenarioId: this.currentScenarioId(),
+      state: JSON.parse(JSON.stringify(this.state)),
+      chapter: node.chapter ?? "序章",
+      time: node.time ?? "",
+      speaker: node.speaker ?? "",
+      date: new Date().toLocaleString(),
+      auto: true
+    };
+    try {
+      localStorage.setItem("autosave", JSON.stringify(data));
+    } catch (error) {
+      console.warn("[AutoSave] 保存に失敗しました:", error);
+      return;
+    }
+    this.showAutoSaveToast();
+  }
+
+  showAutoSaveToast() {
+    const toast = this.autosaveToast;
+    if (!toast) return;
+    toast.classList.remove("show");
+    void toast.offsetWidth; // 連続して章が変わっても毎回アニメを出す
+    toast.classList.add("show");
+  }
+
+  loadAutoSave() {
+    const data = this.readSaveData("autosave");
+    if (!data) return;
+
+    this.index = this.restorePosition(data);
+    this.syncChapterKey();
+    if (data.state) this.state = data.state;
+
+    this.saveMenu.classList.add("hidden");
+    this.resetLayers();
+    this.showCurrent();
+  }
+
+  // SAVE / LOAD メニューの先頭に並ぶ「AUTO SAVE」専用スロット
+  appendAutoSlot(mode) {
+    const data = this.readSaveData("autosave");
+    const esc = (v) =>
+      String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const slot = document.createElement("button");
+    slot.type = "button";
+    slot.className = "save-slot save-slot--auto";
+
+    if (data) {
+      slot.innerHTML = `
+        <div class="auto-tag">AUTO SAVE</div>
+        <div class="auto-main">${esc(data.chapter)}</div>
+        <div class="auto-sub">${esc(data.time)} ${esc(data.speaker)}</div>
+        <div class="auto-date">${esc(data.date)}</div>`;
+    } else {
+      slot.innerHTML = `
+        <div class="auto-tag">AUTO SAVE</div>
+        <div class="auto-sub">章が切り替わると、ここへ自動で記録されます</div>`;
+    }
+
+    if (mode === "load" && data) {
+      slot.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.loadAutoSave();
+      });
+    } else {
+      slot.disabled = true; // オートセーブ枠は手動では上書きできない（ロードのみ）
+    }
+    this.saveGrid.appendChild(slot);
+  }
+
   showEnding() {
     this.messagePanel.classList.add("is-ending");
     this.speaker.textContent = "END";
     this.message.textContent =
-      "土台シナリオの終端です。ここから本編の分岐・演出・戦闘などを追加できます。";
+      "シナリオの終端です。この先の物語は、続きを追加するとそのまま繋がります。";
     this.continueLabel.textContent = "";
     this.choices.replaceChildren();
     this.chooseActive = false;
@@ -1353,4 +1756,4 @@ ${data.date}
 
 /* 新規ファイルを増やさないため、定義テーブルもここから公開しておく
    （シナリオ側や開発時の確認用） */
-export { LAYERS, COMMANDS, POSITIONS, ANIMATIONS, EFFECTS, BATTLES, parseCommand, parseDuration };
+export { LAYERS, COMMANDS, POSITIONS, ANIMATIONS, SPRITE_FX, EFFECTS, SCENES, AMBIENTS, BATTLES, parseCommand, parseDuration };
